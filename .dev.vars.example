@@ -1,0 +1,7 @@
+# Salin ke .dev.vars (jangan commit). Nilai sebenar ditetapkan di Cloudflare, bukan di sini.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+DATA_KEY=
+HASH_KEY=
+TURNSTILE_SECRET=
+BOOTSTRAP_SUPERADMIN_EMAIL=

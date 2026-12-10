@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sistempermohonan",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": false },
+  "triggers": { "crons": ["0 1 * * *"] },
+  "vars": { "ENVIRONMENT": "local", "APP_URL": "http://localhost:5173" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mcm-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "sistempermohonan-staging",
+      "vars": { "ENVIRONMENT": "staging", "APP_URL": "TUKAR_SELEPAS_DEPLOY" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mcm-staging",
+          "database_id": "ISI_SELEPAS_D1_CREATE",
+          "migrations_dir": "migrations"
+        }
+      ]
+    },
+    "production": {
+      "name": "sistempermohonan",
+      "vars": { "ENVIRONMENT": "production", "APP_URL": "TUKAR_SELEPAS_DEPLOY" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mcm-prod",
+          "database_id": "ISI_SELEPAS_D1_CREATE",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}
