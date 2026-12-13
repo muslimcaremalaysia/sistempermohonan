@@ -1,1 +1,101 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-secondary: var(--secondary);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-field: var(--input-border);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-heading);
+}
+
+/* DBD seksyen 3: Klasik = rupa sekarang; Futuristik = latar gelap. Hanya token berbeza. */
+:root, [data-theme="klasik"] {
+  --bg: #f3f4f6; --surface: #ffffff; --primary: #047857; --primary-fg: #ffffff; --secondary: #059669;
+  --text: #1f2937; --muted: #4b5563; --border: #d1d5db; --input-border: #6b7280;
+  --ok: #047857; --warn: #b45309; --bad: #b91c1c; --radius: 12px; --font-heading: "Inter Variable", system-ui, sans-serif;
+  --focus: #059669; --header-bg: #047857; --header-fg: #ffffff;
+}
+[data-theme="futuristik"] {
+  --bg: #07131a; --surface: #0f2129; --primary: #34d399; --primary-fg: #06241a; --secondary: #22d3ee;
+  --text: #e6f4f1; --muted: #9db8b5; --border: #1f3a44; --input-border: #5e8a93;
+  --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --radius: 16px; --font-heading: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  --focus: #22d3ee; --header-bg: transparent; --header-fg: #e6f4f1;
+}
+
+html { color-scheme: light; }
+[data-theme="futuristik"] { color-scheme: dark; }
+body { margin: 0; font-family: var(--font-sans); font-size: 16px; }
+h1, h2, h3 { font-family: var(--font-heading); }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Latar aurora halus: hanya di latar, bukan di ruang mengisi borang */
+[data-theme="futuristik"].bg-aurora { position: relative; isolation: isolate; }
+[data-theme="futuristik"].bg-aurora::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgba(34,211,238,.14), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 10%, rgba(52,211,153,.12), transparent 60%),
+    linear-gradient(rgba(31,58,68,.35) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(31,58,68,.35) 1px, transparent 1px) 0 0 / 48px 48px;
+  mask-image: linear-gradient(to bottom, #000 0, #000 220px, transparent 520px);
+}
+
+@layer components {
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  [data-theme="futuristik"] .card { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); }
+  [data-theme="klasik"] .card, :root .card { box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+
+  .label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .err { font-size: 13px; color: var(--bad); margin-top: 4px; }
+  .input {
+    width: 100%; font-size: 16px; padding: 10px 12px; border-radius: calc(var(--radius) - 4px);
+    background: var(--surface); color: var(--text); border: 1px solid var(--input-border); min-height: 44px;
+  }
+  .input:focus-visible, .btn:focus-visible, a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .input[aria-invalid="true"] { border-color: var(--bad); }
+  textarea.input { min-height: 96px; resize: vertical; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 16px;
+    padding: 10px 18px; min-height: 44px; border-radius: calc(var(--radius) - 4px); border: 1px solid transparent; cursor: pointer;
+    transition: box-shadow .18s, transform .18s, background .18s; text-decoration: none;
+  }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn-primary { background: var(--primary); color: var(--primary-fg); }
+  [data-theme="futuristik"] .btn-primary { background: linear-gradient(90deg, #34d399, #22d3ee); }
+  [data-theme="futuristik"] .btn-primary:not(:disabled):hover { box-shadow: 0 0 18px rgba(34,211,238,.35); }
+  .btn-secondary { background: transparent; color: var(--text); border-color: var(--secondary); }
+  [data-theme="klasik"] .btn-secondary, :root .btn-secondary { background: var(--surface); border-color: var(--input-border); }
+  .btn-danger { background: var(--bad); color: #fff; }
+  [data-theme="futuristik"] .btn-danger { color: #1a0505; }
+  .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--dot, var(--muted)); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tbl th { position: sticky; top: 0; background: var(--surface); text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight: 600; }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .tbl tbody tr:hover { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+  .link { color: var(--secondary); text-decoration: underline; text-underline-offset: 3px; }
+  [data-theme="klasik"] .link, :root .link { color: var(--primary); }
+}
+
+@media (max-width: 639px) {
+  /* Jadual jadi senarai kad di telefon (AFD seksyen 6) */
+  .tbl.stack thead { display: none; }
+  .tbl.stack tr { display: block; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; padding: 6px 10px; }
+  .tbl.stack td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 4px 0; }
+  .tbl.stack td::before { content: attr(data-l); font-weight: 600; color: var(--muted); }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

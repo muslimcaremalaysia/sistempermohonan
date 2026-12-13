@@ -1,25 +1,37 @@
-import { StrictMode, useEffect, useState } from "react";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./styles.css";
+import { PublicLayout } from "./components/Layout";
+import { Spinner, ToastProvider } from "./components/ui";
+import FormPage from "./pages/public/FormPage";
+import Home from "./pages/public/Home";
+import Privacy from "./pages/public/Privacy";
+import Semak from "./pages/public/Semak";
 
-function App() {
-  const [health, setHealth] = useState<string>("...");
-  useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json() as Promise<{ ok: boolean; env: string }>)
-      .then((j) => setHealth(`${j.ok ? "OK" : "GAGAL"} (${j.env})`))
-      .catch(() => setHealth("tak dapat hubungi API"));
-  }, []);
-  return (
-    <main className="mx-auto max-w-3xl p-6">
-      <h1 className="text-3xl font-semibold">Sistem Permohonan Bantuan MCM</h1>
-      <p className="mt-2 text-base">Fasa 0: rangka projek. Status API: {health}</p>
-    </main>
-  );
-}
+const Admin = lazy(() => import("./pages/admin/AdminApp"));
+const Confirm = lazy(() => import("./pages/public/Confirm"));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ToastProvider>
+      <BrowserRouter>
+        <Suspense fallback={<Spinner />}>
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route index element={<Home />} />
+              <Route path="borang/:slug" element={<FormPage />} />
+              <Route path="semak" element={<Semak />} />
+              <Route path="privasi" element={<Privacy />} />
+              <Route path="sahkan/:token" element={<Confirm />} />
+              <Route path="*" element={<div className="text-center py-16 text-muted">Halaman tidak dijumpai.</div>} />
+            </Route>
+            <Route path="admin/*" element={<Admin />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </ToastProvider>
   </StrictMode>,
 );
