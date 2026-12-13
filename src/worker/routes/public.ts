@@ -65,6 +65,8 @@ import { encJson, encrypt, hmac, randomOtp, sha256Hex, signToken, verifyToken } 
 import { audit, run } from "../lib/db";
 import { checkUpload, extFor, readBody } from "../lib/files";
 import { ensureYearFolder } from "../lib/google";
+import { createApplication } from "../lib/intake";
+import { mytYear } from "../lib/appfiles";
 import { adminRecipients, enqueue, sendDirect, T } from "../lib/mail";
 import { addMinutes, bad, conflict, forbidden, normEmail, normIc, normName, normPhone, normReg, randomToken, safeFileName, tooMany, unauthorized, uuid } from "../lib/util";
 import type { Env } from "../env";
@@ -75,7 +77,6 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_PER_HOUR = 5;
 const DRAFT_TTL_MIN = 60;
 
-export const mytYear = (d = new Date()) => new Date(d.getTime() + 8 * 3600_000).getUTCFullYear();
 
 const emailHash = (env: Env, e: string) => hmac(env, normEmail(e), "EMEL");
 
@@ -224,16 +225,6 @@ publicRoutes.delete("/public/draft/files", async (c) => {
 });
 
 // ---- Hantar ----
-async function allocateRef(env: Env, formId: string, year: number): Promise<string> {
-  const r = await first<{ ref_format: string; next_no: number }>(
-    env.DB,
-    `UPDATE forms SET next_no = CASE WHEN ref_year = ?1 THEN next_no + 1 ELSE 2 END, ref_year = ?1 WHERE id = ?2 RETURNING ref_format, next_no`,
-    year, formId,
-  );
-  if (!r) throw notFound();
-  return r.ref_format.replace("{YYYY}", String(year)).replace("{N}", String(r.next_no - 1).padStart(4, "0"));
-}
-
 const SIG_RE = /^data:image\/png;base64,[A-Za-z0-9+/=]{100,200000}$/;
 
 publicRoutes.post("/public/draft/finalize", async (c) => {
@@ -265,46 +256,15 @@ publicRoutes.post("/public/draft/finalize", async (c) => {
 
   // Tuntut draf secara atomik supaya dua hantaran serentak tidak menghasilkan dua permohonan.
   if ((await run(c.env.DB, "UPDATE drafts SET application_id = 'PENDING' WHERE id = ? AND application_id IS NULL", d.id)) !== 1) throw conflict("Permohonan ini telah dihantar.");
-  const appId = uuid();
   const now = new Date();
-  const year = mytYear(now);
+  let appId = "";
   let ref = "";
   try {
-    const stored: Answers = { ...answers, _tandatangan: b.signature! };
-    const icRaw = normIc(str(P.ic));
-    const addr = P.alamat.map((k) => str(k)).filter(Boolean).join(", ");
-    for (let attempt = 0; ; attempt++) {
-      ref = await allocateRef(c.env, formId, year);
-      try {
-        await run(c.env.DB,
-          `INSERT INTO applications (id, ref_no, form_id, form_version_id, source, status, applicant_name, ic_enc, ic_last4, org_reg_no, phone, email, email_hash, address_enc, aid_type, answers_enc, consent_at, health_consent_at, drive_folder_id, row_version, submitted_at, updated_at)
-           VALUES (?, ?, ?, ?, 'ONLINE', 'BARU', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-          appId, ref, formId, d.form_version_id, normName(str(P.nama)),
-          icRaw ? await encrypt(c.env, icRaw) : null, icRaw ? icRaw.slice(-4) : null,
-          P.noDaftar ? str(P.noDaftar).toUpperCase().trim() || null : null,
-          str(P.telefon) || null, em, d.email_hash, addr ? await encrypt(c.env, addr) : null,
-          schema.skim ? str(schema.skim.k) || null : null, await encJson(c.env, stored),
-          now.toISOString(), b.healthConsent ? now.toISOString() : null, d.drive_folder_id, now.toISOString(), now.toISOString());
-        break;
-      } catch (e) {
-        if (attempt < 3 && /UNIQUE/i.test(String((e as Error).message))) continue;
-        throw e;
-      }
-    }
-    // Pengenal untuk carian & amaran pemohon berulang (nilai dinormalkan, hanya HMAC disimpan).
-    const idents: [string, string][] = [["EMEL", em], ["NAMA", normName(str(P.nama))]];
-    if (icRaw) idents.push(["IC", icRaw]);
-    for (const k of P.icLain ?? []) { const x = normIc(str(k)); if (x) idents.push(["IC", x]); }
-    if (str(P.telefon)) idents.push(["TEL", normPhone(str(P.telefon))]);
-    if (P.noDaftar && str(P.noDaftar)) idents.push(["DAFTAR", normReg(str(P.noDaftar))]);
-    const seen = new Set<string>();
-    for (const [kind, val] of idents) {
-      if (!val) continue;
-      const h = await hmac(c.env, val, kind);
-      if (seen.has(kind + h)) continue;
-      seen.add(kind + h);
-      await run(c.env.DB, "INSERT OR IGNORE INTO app_identifiers (application_id, kind, value_hash) VALUES (?, ?, ?)", appId, kind, h);
-    }
+    const made = await createApplication(c.env, {
+      formId, formVersionId: d.form_version_id, schema, answers, source: "ONLINE", emailHash: d.email_hash,
+      consentAt: now.toISOString(), healthConsentAt: b.healthConsent ? now.toISOString() : null, driveFolderId: d.drive_folder_id, signature: b.signature,
+    });
+    appId = made.id; ref = made.ref;
     for (const f of files) {
       if (keep.includes(f)) await run(c.env.DB, "UPDATE files SET application_id = ?, draft_id = NULL WHERE id = ?", appId, f.id);
       else { await run(c.env.DB, "DELETE FROM files WHERE id = ?", f.id); await c.get("deps").google.deleteFile(c.env, f.drive_file_id).catch(() => undefined); }
@@ -314,6 +274,7 @@ publicRoutes.post("/public/draft/finalize", async (c) => {
     await run(c.env.DB, "UPDATE drafts SET application_id = NULL WHERE id = ? AND application_id = 'PENDING'", d.id);
     throw e;
   }
+  const year = mytYear(now);
 
   await audit(c.env, `pemohon`, "SUBMIT", appId, { ref, form: form.code });
   // Susun semula folder Drive: draf-{id} -> {rujukan}. Kegagalan di sini tidak membatalkan permohonan.

@@ -181,16 +181,30 @@ function form213(negeri) {
   };
 }
 
-// 2.20: tiada definisi lama. PRD andaian 4: untuk daftar manual sahaja; skema kosong supaya enjin tidak ralat.
-function form220() {
+// 2.20: tiada definisi lama. PRD andaian 4: untuk daftar manual sahaja. Diberi medan asas pertubuhan supaya nama
+// dan butiran hubungan boleh direkod semasa daftar manual; boleh dilanjutkan di S-16.
+function form220(NEGERI) {
+  const asas = [
+    { k: "nama", l: "Nama Pertubuhan / Organisasi", t: "upper", wajib: true, penuh: true },
+    { k: "noDaftar", l: "No. Pendaftaran Pertubuhan", t: "upper" },
+    { k: "telefon", l: "No. Telefon / WhatsApp", t: "tel" },
+    { k: "emel", l: "Alamat E-mel", t: "emel" },
+    { k: "alamat", l: "Alamat", t: "upper", penuh: true },
+    { k: "poskod", l: "Poskod", t: "nombor" },
+    { k: "bandar", l: "Bandar", t: "upper" },
+    { k: "negeri", l: "Negeri", t: "pilih", pilihan: NEGERI },
+  ];
   return {
     tajuk: "Ringkasan Eksekutif Pengurusan Bencana",
     subtajuk: "Untuk daftar manual sahaja",
     pengenalan: "",
     syarat: [],
     keutamaan: [],
-    peta: { nama: "", ic: "", telefon: "", emel: "", alamat: [], jenis: "" },
-    seksyen: [],
+    peta: { nama: "nama", noDaftar: "noDaftar", telefon: "telefon", emel: "emel", alamat: ["alamat", "poskod", "bandar", "negeri"], jenis: "jenisBantuan" },
+    seksyen: [
+      { tajuk: "Maklumat Asas", medan: asas },
+      { tajuk: "Butiran", medan: [{ k: "jenisBantuan", l: "Jenis bantuan / program", t: "upper", penuh: true }, { k: "catatan", l: "Catatan", t: "teks", penuh: true }] },
+    ],
     dokumen: [],
     deklarasi: [],
     healthConsent: false,
@@ -209,7 +223,7 @@ export function buildSeed() {
       schema = form213(NEGERI);
     } else if (f.code === "2.20") {
       applicantType = "ORGANISASI"; // ANDAIAN: tiada data lama. Boleh ditukar di S-15.
-      schema = form220();
+      schema = form220(NEGERI);
     } else {
       const b = BORANG[f.code];
       if (!b) throw new Error(`Borang ${f.code} tiada dalam legacy/borang/config.js`);

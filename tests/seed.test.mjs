@@ -59,7 +59,8 @@ describe("0002_seed", () => {
         }
       });
 
-      it("ada dokumen wajib dan deklarasi", () => {
+      it("ada dokumen wajib dan deklarasi (kecuali borang luar talian, daftar manual sahaja)", () => {
+        if (f.online === 0) return;
         expect(f.schema.dokumen.some((d) => d.wajib)).toBe(true);
         expect(f.schema.deklarasi.length).toBeGreaterThan(0);
       });
