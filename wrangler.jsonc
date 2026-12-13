@@ -16,7 +16,7 @@
   "triggers": { "crons": ["0 1 * * *"] },
   "vars": {
     "ENVIRONMENT": "production",
-    "APP_URL": "TUKAR_SELEPAS_DEPLOY",
+    "APP_URL": "https://sistempermohonan.admin-muslimcaremalaysiasociety.workers.dev",
     "TURNSTILE_SITE_KEY": "ISI_SITE_KEY_TURNSTILE"
   },
   "d1_databases": [
