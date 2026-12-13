@@ -12,7 +12,7 @@ const AID: Record<string, string> = { WANG: "Wang", BARANGAN: "Barangan", WANG_B
 const HIST: Record<string, string> = { SUBMIT: "Permohonan dihantar", STATUS: "Status", PIC: "PIC ditetapkan", DECISION: "Keputusan", CONFIRM: "Pengesahan pemohon", PAYMENT: "Kewangan", FILE_UPLOAD: "Fail dimuat naik", MANUAL_REGISTER: "Didaftar manual", REPORT: "Laporan" };
 
 function Card({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
-  return <section className="card p-4"><div className="flex items-center justify-between gap-2 mb-3"><h2 className="font-semibold">{title}</h2>{right}</div>{children}</section>;
+  return <section className="card p-4 min-w-0"><div className="flex items-center justify-between gap-2 mb-3"><h2 className="font-semibold">{title}</h2>{right}</div>{children}</section>;
 }
 const Row = ({ l, v }: { l: string; v: React.ReactNode }) => (v === null || v === undefined || v === "" ? null : <div className="grid sm:grid-cols-[11rem_1fr] gap-x-3 py-1 text-sm"><dt className="text-muted">{l}</dt><dd className="break-words">{v}</dd></div>);
 
@@ -41,8 +41,8 @@ export default function ApplicationDetail() {
     } catch (e) { toast.err((e as Error).message); }
   };
   const answerRows = answers && schema ? [
-    ...(schema.skim ? [[schema.skim.l, answers[schema.skim.k]] as [string, any]] : []),
-    ...schema.seksyen.flatMap((s: any) => s.medan.filter((f: any) => f.t !== "nota" && answers[f.k] !== undefined && answers[f.k] !== "").map((f: any) => [f.l, answers[f.k], f] as [string, any, any])),
+    ...(schema.skim && answers[schema.skim.k] ? [[schema.skim.l, answers[schema.skim.k]] as [string, any]] : []),
+    ...schema.seksyen.flatMap((s: any) => s.medan.filter((f: any) => f.t !== "nota" && answers[f.k] !== undefined && answers[f.k] !== "" && !(Array.isArray(answers[f.k]) && answers[f.k].length === 0)).map((f: any) => [f.l, answers[f.k], f] as [string, any, any])),
   ] : [];
   return (
     <div className="space-y-4">
@@ -100,9 +100,9 @@ export default function ApplicationDetail() {
 
       {answers && schema && (
         <Card title="Jawapan borang">
-          <dl className="grid md:grid-cols-2 gap-x-6">
+          <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
             {answerRows.map(([l, v, f]: any, i: number) => (
-              <div key={i} className={`py-1.5 text-sm border-b border-line/60 ${f?.t === "jadual" || f?.t === "teks" ? "md:col-span-2" : ""}`}>
+              <div key={i} className={`py-1.5 text-sm border-b border-line/60 min-w-0 ${f?.t === "jadual" || f?.t === "teks" ? "md:col-span-2" : ""}`}>
                 <dt className="text-muted">{l}</dt>
                 <dd className="break-words whitespace-pre-line">{Array.isArray(v) ? (f?.t === "jadual" ? <JadualView f={f} rows={v} /> : v.join(", ")) : f?.t === "wang" ? rm(Math.round(Number(v) * 100)) : f?.t === "tarikh" ? fmtDate(v) : String(v)}</dd>
               </div>

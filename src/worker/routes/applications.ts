@@ -234,8 +234,7 @@ applicationRoutes.get("/files/:id", staff(), async (c) => {
   const inline = c.req.query("inline") === "1";
   return new Response(bytes as unknown as BodyInit, {
     headers: {
-      "Content-Type": f.mime, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
-      "Content-Security-Policy": "sandbox; default-src 'none'",
+      "Content-Type": f.mime, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", // CSP default-src 'none' ditetapkan oleh middleware (sandbox merosakkan pemapar PDF Chrome)
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(f.original_name)}"`,
     },
   });

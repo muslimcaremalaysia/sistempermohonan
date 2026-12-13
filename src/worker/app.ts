@@ -11,7 +11,7 @@ import { formRoutes } from "./routes/forms";
 import { reportRoutes } from "./routes/reports";
 import { confirmRoutes } from "./routes/confirm";
 
-export function createApp(deps: Deps) {
+export function createApp(deps: Deps, mountExtra?: (app: Hono<AppEnv>) => void) {
   const app = new Hono<AppEnv>();
 
   app.use("*", async (c, next) => {
@@ -50,6 +50,7 @@ export function createApp(deps: Deps) {
   app.route("/api", formRoutes);
   app.route("/api", adminRoutes);
   app.route("/api", googleRoutes);
+  mountExtra?.(app); // laluan dev mesti didaftar sebelum catch-all 404
 
   app.all("/api/*", (c) => c.json({ error: "Tidak dijumpai" }, 404));
 

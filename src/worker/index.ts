@@ -21,8 +21,7 @@ const realDeps: Deps = { google: new RealGoogle(), verifyTurnstile };
 const devDeps: Deps = { google: devGoogle, verifyTurnstile: async () => true };
 
 const realApp = createApp(realDeps);
-const devApp = createApp(devDeps);
-devApp.route("/api", devRoutes);
+const devApp = createApp(devDeps, (a) => a.route("/api", devRoutes));
 
 export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {

@@ -36,7 +36,7 @@ export default function Applications() {
           <option value="">Semua borang</option>
           {forms.data?.forms.map((f) => <option key={f.code} value={f.code}>{f.code} {f.name}</option>)}
         </select>
-        <div className="flex gap-2"><input type="date" className="input" aria-label="Dari tarikh" value={sp.get("from") ?? ""} onChange={(e) => set("from", e.target.value)} /><input type="date" className="input" aria-label="Hingga tarikh" value={sp.get("to") ?? ""} onChange={(e) => set("to", e.target.value)} /></div>
+        <div className="flex gap-2 min-w-0"><input type="date" className="input min-w-0" aria-label="Dari tarikh" value={sp.get("from") ?? ""} onChange={(e) => set("from", e.target.value)} /><input type="date" className="input min-w-0" aria-label="Hingga tarikh" value={sp.get("to") ?? ""} onChange={(e) => set("to", e.target.value)} /></div>
       </div>
       {error && <Alert kind="bad">{error}</Alert>}
       {loading && <Skeleton rows={6} />}
