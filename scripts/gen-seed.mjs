@@ -103,6 +103,8 @@ function form213(negeri) {
       emel: "pemohonEmel",
       alamat: ["pemohonAlamat", "pemohonPoskod", "pemohonBandar", "pemohonNegeri"],
       jenis: "jenisBantuan",
+      // IC penjaga dipadankan untuk pengesanan pemohon berulang (sistem lama, TRD seksyen 6).
+      icLain: ["p1IC", "p2IC"],
     },
     seksyen: [
       {

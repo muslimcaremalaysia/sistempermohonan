@@ -1,7 +1,10 @@
-# Salin ke .dev.vars (jangan commit). Nilai sebenar ditetapkan di Cloudflare, bukan di sini.
+# Salin ke .dev.vars (jangan commit). Hanya untuk komputer sendiri.
+# DEV_MODE=1 + ENVIRONMENT=local menghidupkan Google/Turnstile palsu dan log masuk pantas (src/worker/dev.ts).
+# Ia TIDAK pernah aktif di staging/production kerana fail ini tidak dihantar ke Cloudflare.
+DEV_MODE=1
+DATA_KEY=ZGV2ZGV2ZGV2ZGV2ZGV2ZGV2ZGV2ZGV2ZGV2ZGV2ZGU=
+HASH_KEY=dev-hash-key-tukar-di-production-minimum-32-aksara
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-DATA_KEY=
-HASH_KEY=
-TURNSTILE_SECRET=
-BOOTSTRAP_SUPERADMIN_EMAIL=
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+BOOTSTRAP_SUPERADMIN_EMAIL=admin@example.test

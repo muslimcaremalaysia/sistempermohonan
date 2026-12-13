@@ -1,4 +1,6 @@
 {
+  // Top-level = PRODUCTION (supaya "wrangler deploy" tanpa --env tak pernah menghantar mod dev).
+  // Mod dev/mock hanya hidup bila .dev.vars mengandungi DEV_MODE=1 DAN ENVIRONMENT=local (lihat src/worker/dev.ts).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sistempermohonan",
   "main": "src/worker/index.ts",
@@ -12,36 +14,50 @@
   },
   "observability": { "enabled": false },
   "triggers": { "crons": ["0 1 * * *"] },
-  "vars": { "ENVIRONMENT": "local", "APP_URL": "http://localhost:5173" },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "APP_URL": "TUKAR_SELEPAS_DEPLOY",
+    "TURNSTILE_SITE_KEY": "ISI_SITE_KEY_TURNSTILE"
+  },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "mcm-local",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "mcm-prod",
+      "database_id": "ISI_DATABASE_ID_PROD",
       "migrations_dir": "migrations"
     }
   ],
   "env": {
     "staging": {
       "name": "sistempermohonan-staging",
-      "vars": { "ENVIRONMENT": "staging", "APP_URL": "TUKAR_SELEPAS_DEPLOY" },
+      "triggers": { "crons": ["0 1 * * *"] },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "APP_URL": "TUKAR_SELEPAS_DEPLOY",
+        "TURNSTILE_SITE_KEY": "ISI_SITE_KEY_TURNSTILE"
+      },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "mcm-staging",
-          "database_id": "ISI_SELEPAS_D1_CREATE",
+          "database_id": "ISI_DATABASE_ID_STAGING",
           "migrations_dir": "migrations"
         }
       ]
     },
-    "production": {
-      "name": "sistempermohonan",
-      "vars": { "ENVIRONMENT": "production", "APP_URL": "TUKAR_SELEPAS_DEPLOY" },
+    "local": {
+      "name": "sistempermohonan-local",
+      "triggers": { "crons": [] },
+      "vars": {
+        "ENVIRONMENT": "local",
+        "APP_URL": "http://localhost:8787",
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+      },
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "mcm-prod",
-          "database_id": "ISI_SELEPAS_D1_CREATE",
+          "database_name": "mcm-local",
+          "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations"
         }
       ]

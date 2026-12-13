@@ -39,11 +39,11 @@ describe("0002_seed", () => {
       });
 
       it("peta merujuk medan yang wujud", () => {
-        const { alamat, ...lain } = f.schema.peta;
+        const { alamat, icLain = [], ...lain } = f.schema.peta;
         for (const [nama, k] of Object.entries(lain)) {
           if (k) expect(keys.has(k), `peta.${nama}=${k}`).toBe(true);
         }
-        for (const k of alamat) expect(keys.has(k), `peta.alamat ${k}`).toBe(true);
+        for (const k of [...alamat, ...icLain]) expect(keys.has(k), `peta ${k}`).toBe(true);
         expect(f.schema.peta.nama).toBeTruthy();
         expect(f.schema.peta.jenis).toBeTruthy();
       });
