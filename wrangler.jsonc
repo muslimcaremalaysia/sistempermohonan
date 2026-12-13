@@ -17,7 +17,7 @@
   "vars": {
     "ENVIRONMENT": "production",
     "APP_URL": "https://sistempermohonan.admin-muslimcaremalaysiasociety.workers.dev",
-    "TURNSTILE_SITE_KEY": "ISI_SITE_KEY_TURNSTILE"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGtmWpVvb4PSIM6K"
   },
   "d1_databases": [
     {
