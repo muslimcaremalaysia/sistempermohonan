@@ -33,7 +33,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Dashboard</h1>
-      {data.warnings.map((w) => <Alert key={w.text} kind="bad"><AlertTriangle className="inline size-4 mr-1" aria-hidden />{w.text}</Alert>)}
+      {data.warnings.map((w) => <Alert key={w.text} kind="warn">{w.text}</Alert>)}
       <section aria-label="Ringkasan" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { l: "Jumlah permohonan", v: String(data.total) },
