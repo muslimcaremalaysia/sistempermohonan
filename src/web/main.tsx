@@ -22,10 +22,10 @@ createRoot(document.getElementById("root")!).render(
           <Routes>
             <Route element={<PublicLayout />}>
               <Route index element={<Home />} />
-              <Route path="borang/:slug" element={<FormPage />} />
+              <Route path="b/:slug" element={<FormPage />} />
               <Route path="semak" element={<Semak />} />
               <Route path="privasi" element={<Privacy />} />
-              <Route path="sahkan/:token" element={<Confirm />} />
+              <Route path="sah" element={<Confirm />} />
               <Route path="*" element={<div className="text-center py-16 text-muted">Halaman tidak dijumpai.</div>} />
             </Route>
             <Route path="admin/*" element={<Admin />} />

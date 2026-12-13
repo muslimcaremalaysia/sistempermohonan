@@ -29,7 +29,7 @@ googleRoutes.get("/google/status", staff("SUPERADMIN"), async (c) => {
       users: (users?.n ?? 0) > 1,
     },
     outboxPending: failed?.n ?? 0,
-    drive: s.drive_usage_json ? JSON.parse(s.drive_usage_json) : null,
+    drive: s.drive_usage_pct ? { usedPct: Number(s.drive_usage_pct) } : null,
   });
 });
 

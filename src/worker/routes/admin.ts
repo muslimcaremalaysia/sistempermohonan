@@ -143,3 +143,9 @@ adminRoutes.put("/settings", staff("SUPERADMIN"), async (c) => {
   await audit(c.env, c.get("user").email, "TETAPAN_UBAH", null, { kunci: changed });
   return c.json({ ok: true });
 });
+
+// Tetapan awam untuk templat surat/KEW-04 (dibaca oleh semua staff; tiada data sensitif).
+adminRoutes.get("/letter-info", staff(), async (c) => {
+  const s = await getSettings(c.env.DB);
+  return c.json({ settings: { telefon_pejabat: s.telefon_pejabat ?? "", telefon_admin: s.telefon_admin ?? "", email_rasmi: s.email_rasmi ?? "", kod_borang_kewangan: s.kod_borang_kewangan ?? "MCM-KEW-04" } });
+});

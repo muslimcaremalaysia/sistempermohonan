@@ -19,7 +19,7 @@ export default function Home() {
           <ul className="grid gap-4 sm:grid-cols-2">
             {data.forms.map((f) => (
               <li key={f.slug}>
-                <Link to={`/borang/${f.slug}`} className="card p-5 block h-full hover:shadow-lg transition group" data-theme={f.theme}>
+                <Link to={`/b/${f.slug}`} className="card p-5 block h-full hover:shadow-lg transition group" data-theme={f.theme}>
                   <span className="badge">{f.code}</span>
                   <h2 className="text-lg font-semibold mt-2">{f.tajuk || f.name}</h2>
                   <p className="text-sm text-muted mt-1">{f.subtajuk}</p>
