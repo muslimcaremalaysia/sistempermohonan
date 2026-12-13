@@ -23,7 +23,7 @@
     {
       "binding": "DB",
       "database_name": "mcm-prod",
-      "database_id": "ISI_DATABASE_ID_PROD",
+      "database_id": "af695481-dfa7-44a0-bb5c-fa5f1731a99b",
       "migrations_dir": "migrations"
     }
   ],
