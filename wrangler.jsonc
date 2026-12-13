@@ -28,23 +28,6 @@
     }
   ],
   "env": {
-    "staging": {
-      "name": "sistempermohonan-staging",
-      "triggers": { "crons": ["0 1 * * *"] },
-      "vars": {
-        "ENVIRONMENT": "staging",
-        "APP_URL": "TUKAR_SELEPAS_DEPLOY",
-        "TURNSTILE_SITE_KEY": "ISI_SITE_KEY_TURNSTILE"
-      },
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "mcm-staging",
-          "database_id": "ISI_DATABASE_ID_STAGING",
-          "migrations_dir": "migrations"
-        }
-      ]
-    },
     "local": {
       "name": "sistempermohonan-local",
       "triggers": { "crons": [] },

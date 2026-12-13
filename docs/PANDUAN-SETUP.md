@@ -11,18 +11,11 @@ Pautan penting: repo `https://github.com/muslimcaremalaysia/sistempermohonan`.
 ## B. Cloudflare
 Akaun Cloudflare milik MCM (e-mel MCM sebagai owner, e-mel anda sebagai member Administrator).
 
-1. Buat dua D1 database, kawasan Asia-Pacific:
-   - `mcm-prod`
-   - `mcm-staging`
-2. Salin Database ID masing-masing ke `wrangler.jsonc`:
-   - ganti `ISI_DATABASE_ID_PROD` (bahagian atas fail)
-   - ganti `ISI_DATABASE_ID_STAGING` (bawah `env.staging`)
-   Commit perubahan itu. ID bukan secret.
-3. Turnstile: Cloudflare Dashboard, Turnstile, Add widget. Domain = alamat sistem (selepas langkah 5). Salin **site key** ke `TURNSTILE_SITE_KEY` dalam `wrangler.jsonc` (production dan staging). **Secret key** disimpan sebagai secret Worker (langkah 6), bukan dalam fail.
-4. Workers Builds:
-   - Worker production: sambung ke repo, branch `main`, build command `npm ci && npm run build`, deploy command `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`.
-   - Worker staging: Worker kedua bernama `sistempermohonan-staging`, branch `staging` (atau branch ujian lain), deploy command `npx wrangler d1 migrations apply DB --remote --env staging && npx wrangler deploy --env staging`.
-5. Selepas deploy pertama, catat alamat Worker (`https://sistempermohonan.<akaun>.workers.dev`). Kemas kini `APP_URL` (ganti `TUKAR_SELEPAS_DEPLOY`) untuk production dan staging, commit, deploy semula. Domain sendiri (cth. `permohonan.muslimcare.org.my`) boleh ditambah kemudian di Workers, Settings, Domains; kemas kini `APP_URL`, redirect URI Google dan domain Turnstile bila tukar.
+1. Buat satu D1 database `mcm-prod`, kawasan Asia-Pacific.
+2. Salin Database ID ke `wrangler.jsonc`, ganti `ISI_DATABASE_ID_PROD`. Commit perubahan itu. ID bukan secret.
+3. Turnstile: Cloudflare Dashboard, Turnstile, Add widget. Domain = alamat sistem (selepas langkah 5). Salin **site key** ke `TURNSTILE_SITE_KEY` dalam `wrangler.jsonc` . **Secret key** disimpan sebagai secret Worker (langkah 6), bukan dalam fail.
+4. Workers Builds: sambung Worker `sistempermohonan` ke repo, branch `main`, build command `npm ci && npm run build`, deploy command `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`. Tiada persekitaran staging; borang kekal status Draf sehingga kau buka, jadi ujian awal selamat dibuat terus di production.
+5. Selepas deploy pertama, catat alamat Worker (`https://sistempermohonan.<akaun>.workers.dev`). Kemas kini `APP_URL` (ganti `TUKAR_SELEPAS_DEPLOY`), commit, deploy semula. Domain sendiri (cth. `permohonan.muslimcare.org.my`) boleh ditambah kemudian di Workers, Settings, Domains; kemas kini `APP_URL`, redirect URI Google dan domain Turnstile bila tukar.
 
 ## C. Google Cloud
 Gunakan project Google Cloud milik MCM.
@@ -32,11 +25,10 @@ Gunakan project Google Cloud milik MCM.
 3. Credentials, Create OAuth client ID (Web application). Authorised redirect URIs:
    - `https://<alamat>/api/auth/callback`
    - `https://<alamat>/api/google/callback`
-   Buat set yang sama untuk staging dengan alamat staging.
 4. Salin Client ID dan Client Secret (untuk langkah 6).
 
 ## D. Secret Worker
-Untuk setiap Worker (production dan staging), Cloudflare Dashboard, Worker, Settings, Variables and Secrets, tambah sebagai **Secret**:
+Cloudflare Dashboard, Worker, Settings, Variables and Secrets, tambah sebagai **Secret**:
 
 | Nama | Nilai |
 |---|---|
@@ -47,14 +39,12 @@ Untuk setiap Worker (production dan staging), Cloudflare Dashboard, Worker, Sett
 | `TURNSTILE_SECRET` | secret key widget Turnstile |
 | `BOOTSTRAP_SUPERADMIN_EMAIL` | e-mel SUPERADMIN pertama |
 
-Gunakan nilai **berbeza** untuk staging dan production.
-
 **Sandarkan `DATA_KEY` di luar Cloudflare** (password manager MCM, dua orang pegang). Kalau kunci ini hilang, data IC, jawapan dan akaun bank tidak boleh dibaca lagi. `HASH_KEY` pula menentukan carian IC/telefon/e-mel; kalau ia berubah, carian lama tidak lagi sepadan.
 
 ## E. Log masuk pertama dan sambung Google
 1. Buka `https://<alamat>/admin`, Log masuk dengan Google guna e-mel `BOOTSTRAP_SUPERADMIN_EMAIL`. Akaun SUPERADMIN pertama dicipta automatik (hanya jika tiada pengguna lain).
 2. Menu **Sambungan Google**: sambung akaun Gmail khas MCM (aktifkan pengesahan 2 langkah). Sistem akan cipta folder akar di Drive akaun itu.
-3. Tekan **Uji Drive (3 MB)** dan **Uji e-mel (3 MB)**. Jika ujian e-mel gagal dengan ralat CPU (Cloudflare error 1102), pilih: naik taraf ke Workers Paid (USD 5 sebulan) atau tukar lampiran kepada pautan. Ujian ini perlu dibuat di staging dengan akaun sebenar kerana tidak boleh disimulasi di luar Cloudflare.
+3. Tekan **Uji Drive (3 MB)** dan **Uji e-mel (3 MB)**. Jika ujian e-mel gagal dengan ralat CPU (Cloudflare error 1102), pilih: naik taraf ke Workers Paid (USD 5 sebulan) atau tukar lampiran kepada pautan. Ujian ini mesti dibuat dengan akaun sebenar kerana tidak boleh disimulasi di luar Cloudflare. Buat sebelum membuka sebarang borang.
 4. Muat naik PDF **Borang 13** rasmi terkini (dilampirkan pada surat lulus).
 
 ## F. Data dan tetapan
