@@ -34,7 +34,7 @@ export function fillAnswers(s: FormSchema, email: string, over: Record<string, a
       case "pilih": case "radio": a[f.k] = f.pilihan![0]; break;
       case "semak": a[f.k] = [f.pilihan![0]]; break;
       case "teks": a[f.k] = "keterangan ujian"; break;
-      case "jadual": a[f.k] = [Object.fromEntries((f.kolum ?? []).map((c) => [c.k, c.t === "wang" || c.t === "nombor" ? "1" : c.t === "tarikh" ? "2000-01-01" : c.t === "pilih" ? c.pilihan![0] : "UJI"]))]; break;
+      case "jadual": a[f.k] = [Object.fromEntries((f.kolum ?? []).map((c) => [c.k, c.t === "wang" || c.t === "nombor" ? "1" : c.t === "tarikh" ? "2000-01-01" : c.t === "ic" ? nextIc() : c.t === "pilih" ? c.pilihan![0] : "UJI"]))]; break;
       default: a[f.k] = "UJI UJIAN";
     }
   }

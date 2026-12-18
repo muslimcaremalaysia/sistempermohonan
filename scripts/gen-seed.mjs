@@ -59,6 +59,16 @@ function loadLegacyConfig() {
   return JSON.parse(JSON.stringify(out)); // buang rujukan ke realm vm
 }
 
+/** Medan/lajur berlabel No. K/P atau Kad Pengenalan dijadikan jenis "ic" (format 000000-00-0000, dimask). */
+const IC_LABEL = /^no\.? ?k\/p\b|kad pengenalan/i;
+function icTypes(s) {
+  for (const sec of s.seksyen) for (const f of sec.medan) {
+    if (f.t === "text" && IC_LABEL.test(f.l)) f.t = "ic";
+    for (const c of f.kolum ?? []) if (c.t === "text" && IC_LABEL.test(c.l)) c.t = "ic";
+  }
+  return s;
+}
+
 function fromConfig(b, deklarasi, healthConsent) {
   const s = {
     tajuk: b.tajuk,
@@ -250,7 +260,7 @@ export function buildSeed() {
   for (const f of forms) {
     L.push(
       `INSERT INTO form_versions (id, form_id, version, schema_json, published_at, created_by) VALUES (${[
-        q(f.versionId), q(f.formId), 1, q(JSON.stringify(f.schema)), "NULL", q("seed"),
+        q(f.versionId), q(f.formId), 1, q(JSON.stringify(icTypes(f.schema))), "NULL", q("seed"),
       ].join(", ")});`,
     );
   }

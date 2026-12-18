@@ -64,9 +64,8 @@ import { STATUS_LABEL } from "../../shared/status";
 import { encJson, encrypt, hmac, randomOtp, sha256Hex, signToken, verifyToken } from "../lib/crypto";
 import { audit, run } from "../lib/db";
 import { checkUpload, extFor, readBody } from "../lib/files";
-import { ensureYearFolder } from "../lib/google";
 import { createApplication } from "../lib/intake";
-import { mytYear } from "../lib/appfiles";
+import { applicantFolder, draftsFolder, ensureAppFolder, folderName, mytYear } from "../lib/appfiles";
 import { adminRecipients, enqueue, sendDirect, T } from "../lib/mail";
 import { addMinutes, bad, conflict, forbidden, normEmail, normIc, normName, normPhone, normReg, randomToken, safeFileName, tooMany, unauthorized, uuid } from "../lib/util";
 import type { Env } from "../env";
@@ -195,8 +194,7 @@ publicRoutes.put("/public/draft/files", async (c) => {
   const g = c.get("deps").google;
   let folder = d.drive_folder_id;
   if (!folder) {
-    const year = await ensureYearFolder(c.env, g, mytYear());
-    folder = await g.createFolder(c.env, `draf-${d.id}`, year);
+    folder = await g.createFolder(c.env, `draf-${d.id}`, await draftsFolder(c.env, g));
     await run(c.env.DB, "UPDATE drafts SET drive_folder_id = ? WHERE id = ?", folder, d.id);
   }
   const orig = safeFileName(c.req.query("name") ?? `${key}.${extFor(mime)}`);
@@ -277,14 +275,21 @@ publicRoutes.post("/public/draft/finalize", async (c) => {
   const year = mytYear(now);
 
   await audit(c.env, `pemohon`, "SUBMIT", appId, { ref, form: form.code });
-  // Susun semula folder Drive: draf-{id} -> {rujukan}. Kegagalan di sini tidak membatalkan permohonan.
+  // Susun semula folder Drive: Draf/draf-{id} -> Pemohon/{pemohon}/{rujukan}. Kegagalan di sini tidak membatalkan permohonan.
   const g = c.get("deps").google;
   try {
-    const year0 = await ensureYearFolder(c.env, g, year);
-    if (d.drive_folder_id) await g.moveAndRename(c.env, d.drive_folder_id, { name: ref.replace(/[\\/]/g, "-"), addParent: year0, removeParent: year0 });
-    else {
-      const fid = await g.createFolder(c.env, ref.replace(/[\\/]/g, "-"), year0);
-      await run(c.env.DB, "UPDATE applications SET drive_folder_id = ? WHERE id = ?", fid, appId);
+    const parent = await applicantFolder(c.env, g, appId);
+    const name = folderName(ref);
+    if (d.drive_folder_id) {
+      try { await g.moveAndRename(c.env, d.drive_folder_id, { name, addParent: parent, removeParent: await draftsFolder(c.env, g) }); }
+      catch {
+        // Draf lama (sebelum susunan baharu) berada di bawah folder tahun.
+        const old = await getSetting(c.env.DB, `drive_folder_${year}`);
+        if (!old) throw new Error("folder draf tidak dijumpai");
+        await g.moveAndRename(c.env, d.drive_folder_id, { name, addParent: parent, removeParent: old });
+      }
+    } else {
+      await ensureAppFolder(c.env, g, { id: appId, ref_no: ref, drive_folder_id: null });
     }
   } catch { await audit(c.env, "sistem", "DRIVE_FOLDER_GAGAL", appId); }
 
@@ -309,7 +314,7 @@ publicRoutes.put("/public/applications/pdf", async (c) => {
   if (checkUpload(bytes, c.req.header("Content-Type")) !== "application/pdf") throw bad("Mesti fail PDF");
   const g = c.get("deps").google;
   let folder = app.drive_folder_id;
-  if (!folder) { folder = await g.createFolder(c.env, app.ref_no.replace(/[\\/]/g, "-"), await ensureYearFolder(c.env, g, mytYear())); await run(c.env.DB, "UPDATE applications SET drive_folder_id = ? WHERE id = ?", folder, app.id); }
+  if (!folder) folder = await ensureAppFolder(c.env, g, app);
   const name = `borang-${app.ref_no.replace(/[\\/]/g, "-")}.pdf`;
   const driveId = await g.uploadFile(c.env, { name, mime: "application/pdf", bytes, parentId: folder });
   await run(c.env.DB, "INSERT INTO files (id, application_id, draft_id, kind, label, original_name, mime, size, sha256, drive_file_id, uploaded_by, created_at) VALUES (?, ?, NULL, 'BORANG_PDF', 'borang', ?, 'application/pdf', ?, ?, ?, NULL, ?)",

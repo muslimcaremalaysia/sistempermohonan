@@ -41,6 +41,7 @@ function Wizard({ form }: { form: PubForm & { schema: FormSchema; slug: string }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<Record<string, FileState>>({});
   const [result, setResult] = useState<{ ref: string; pdf: Blob | null; pdfFailed: boolean } | null>(null);
+  const [sessionMsg, setSessionMsg] = useState("");
   const top = useRef<HTMLDivElement>(null);
   const go = (s: Stage) => { setStage(s); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const stepIdx = stage === "intro" || stage === "verify" ? 0 : stage === "fill" ? 1 : stage === "review" ? 2 : 3;
@@ -49,7 +50,7 @@ function Wizard({ form }: { form: PubForm & { schema: FormSchema; slug: string }
   const setValue = (k: string, v: Answers[string]) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => { if (!e[k]) return e; const { [k]: _, ...rest } = e; return rest; }); };
 
   const sessionLost = (e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) { setDraft(null); setStage("verify"); return true; }
+    if (e instanceof ApiError && e.status === 401) { setDraft(null); setSessionMsg("Sesi anda tamat. Sahkan e-mel semula. Jawapan anda masih ada, tetapi dokumen perlu dimuat naik semula."); setFiles({}); setStage("verify"); return true; }
     return false;
   };
 
@@ -63,8 +64,10 @@ function Wizard({ form }: { form: PubForm & { schema: FormSchema; slug: string }
       <Stepper steps={["Syarat", "Isi borang", "Sahkan", "Siap"]} current={stepIdx} />
 
       {stage === "intro" && <Intro schema={schema} onStart={() => go("verify")} />}
+      {stage === "verify" && sessionMsg && <Alert kind="warn">{sessionMsg}</Alert>}
       {stage === "verify" && <Verify slug={form.slug} onVerified={(token, email) => {
         setDraft({ token, email });
+        setSessionMsg("");
         setValues((p) => ({ ...p, [schema.peta.emel]: email }));
         go("fill");
       }} />}
@@ -241,7 +244,7 @@ function Review({ schema, values, docs, files, token, code, errors, onBack, onLo
     const signature = sig.current!.toDataURL();
     let ref = "", uploadToken = "";
     try {
-      const r = await post<{ ref: string; uploadToken: string }>("/api/public/draft/finalize", { answers: values, consent, healthConsent: health, signature }, ).catch((e) => { throw e; });
+      const r = await api<{ ref: string; uploadToken: string }>("POST", "/api/public/draft/finalize", { answers: values, consent, healthConsent: health, signature }, { "X-Draft-Token": token });
       ref = r.ref; uploadToken = r.uploadToken;
     } catch (e) {
       setBusy(false);

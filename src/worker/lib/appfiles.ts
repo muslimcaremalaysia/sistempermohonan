@@ -1,17 +1,66 @@
 import type { Env } from "../env";
 import type { FileKind } from "../../shared/types";
-import { sha256Hex } from "./crypto";
-import { first, run } from "./db";
-import { ensureYearFolder, type GoogleApi } from "./google";
-import { safeFileName, uuid } from "./util";
+import { decrypt, hmac, sha256Hex } from "./crypto";
+import { first, getSetting, run, setSetting } from "./db";
+import { GoogleAuthError, type GoogleApi } from "./google";
+import { normIc, normReg, safeFileName, uuid } from "./util";
 
 export const mytYear = (d = new Date()) => new Date(d.getTime() + 8 * 3600_000).getUTCFullYear();
 export const folderName = (ref: string) => ref.replace(/[\\/]/g, "-");
 
-/** Pastikan folder Drive permohonan wujud (MCM-Sistem/{tahun}/{ruj}) dan pulangkan ID-nya. */
+/*
+ * Susunan Drive (MCM-Sistem = folder akar akaun sistem):
+ *   Pemohon/{NAMA} - {4 digit akhir IC | no. daftar}/{rujukan}/...   satu folder bagi setiap pemohon, satu subfolder bagi setiap permohonan
+ *   Pemohon/TANPA IC/{rujukan}/...                                    daftar manual tanpa IC / no. daftar
+ *   Draf/draf-{id}/...                                                fail semasa borang belum dihantar
+ * Pemohon dikenal pasti melalui hash IC (bukan nama), jadi ejaan nama berbeza tetap masuk folder yang sama.
+ * IC penuh sengaja TIDAK diletakkan pada nama folder: nama folder boleh dilihat oleh sesiapa yang ada akses Drive.
+ */
+async function rootFolder(env: Env): Promise<string> {
+  const conn = await first<{ root_folder_id: string | null }>(env.DB, "SELECT root_folder_id FROM google_connection WHERE id = 1");
+  if (!conn?.root_folder_id) throw new GoogleAuthError("Akaun Google MCM belum disambung.");
+  return conn.root_folder_id;
+}
+
+/** Folder bernama di bawah induk; ID disimpan dalam settings supaya tidak diduplikasi. */
+export async function ensureNamedFolder(env: Env, g: GoogleApi, key: string, name: string, parentId?: string): Promise<string> {
+  const have = await getSetting(env.DB, key);
+  if (have) return have;
+  const id = await g.createFolder(env, name, parentId ?? (await rootFolder(env)));
+  await setSetting(env.DB, key, id);
+  return id;
+}
+
+export const draftsFolder = (env: Env, g: GoogleApi) => ensureNamedFolder(env, g, "drive_folder_draf", "Draf (belum dihantar)");
+const applicantsRoot = (env: Env, g: GoogleApi) => ensureNamedFolder(env, g, "drive_folder_pemohon", "Pemohon");
+const cleanName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+
+/** Folder induk pemohon (dicipta sekali, dikongsi semua permohonan pemohon yang sama). */
+export async function applicantFolder(env: Env, g: GoogleApi, appId: string): Promise<string> {
+  const a = await first<{ applicant_name: string; ic_enc: string | null; ic_last4: string | null; org_reg_no: string | null }>(
+    env.DB, "SELECT applicant_name, ic_enc, ic_last4, org_reg_no FROM applications WHERE id = ?", appId);
+  const root = await applicantsRoot(env, g);
+  if (!a) return root;
+  let key: string | null = null;
+  let label = "";
+  const ic = a.ic_enc ? normIc(await decrypt(env, a.ic_enc)) : "";
+  if (ic) { key = await hmac(env, ic, "IC"); label = `${a.applicant_name} - ${ic.slice(-4)}`; }
+  else if (a.org_reg_no && normReg(a.org_reg_no)) { key = await hmac(env, normReg(a.org_reg_no), "DAFTAR"); label = `${a.applicant_name} - ${a.org_reg_no}`; }
+  if (!key) return ensureNamedFolder(env, g, "drive_folder_tanpa_ic", "TANPA IC", root);
+  const have = await first<{ drive_folder_id: string }>(env.DB, "SELECT drive_folder_id FROM applicant_folders WHERE key_hash = ?", key);
+  if (have) return have.drive_folder_id;
+  const id = await g.createFolder(env, cleanName(label) || "PEMOHON", root);
+  await run(env.DB, "INSERT OR IGNORE INTO applicant_folders (key_hash, drive_folder_id, created_at) VALUES (?, ?, ?)", key, id, new Date().toISOString());
+  // Jika dua permohonan serentak mencipta folder, guna yang menang dan buang yang lebih.
+  const won = await first<{ drive_folder_id: string }>(env.DB, "SELECT drive_folder_id FROM applicant_folders WHERE key_hash = ?", key);
+  if (won && won.drive_folder_id !== id) { await g.deleteFile(env, id).catch(() => undefined); return won.drive_folder_id; }
+  return id;
+}
+
+/** Pastikan folder Drive permohonan wujud (Pemohon/{pemohon}/{rujukan}) dan pulangkan ID-nya. */
 export async function ensureAppFolder(env: Env, g: GoogleApi, app: { id: string; ref_no: string; drive_folder_id: string | null }): Promise<string> {
   if (app.drive_folder_id) return app.drive_folder_id;
-  const fid = await g.createFolder(env, folderName(app.ref_no), await ensureYearFolder(env, g, mytYear()));
+  const fid = await g.createFolder(env, folderName(app.ref_no), await applicantFolder(env, g, app.id));
   await run(env.DB, "UPDATE applications SET drive_folder_id = ? WHERE id = ?", fid, app.id);
   app.drive_folder_id = fid;
   return fid;
