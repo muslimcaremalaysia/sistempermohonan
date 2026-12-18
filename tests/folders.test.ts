@@ -18,10 +18,9 @@ describe("susunan folder Drive ikut pemohon", () => {
     const byName = (n: string) => folders.filter(([, f]) => f.name === n);
     const pemohon = byName("Pemohon");
     expect(pemohon).toHaveLength(1);
-    const ahmad = folders.filter(([, f]) => f.parent === pemohon[0]![0] && f.name.endsWith("- 7777"));
+    const ahmad = folders.filter(([, f]) => f.parent === pemohon[0]![0] && f.name.endsWith("- 850505-05-7777"));
     expect(ahmad).toHaveLength(1);
-    expect(ahmad[0]![1].name).toBe("AHMAD BIN ALI - 7777");
-    expect(ahmad[0]![1].name).not.toContain("850505");
+    expect(ahmad[0]![1].name).toBe("AHMAD BIN ALI - 850505-05-7777");
     const refs = folders.filter(([, f]) => f.parent === ahmad[0]![0]).map(([, f]) => f.name).sort();
     expect(refs).toEqual([a.res.body.ref, b.res.body.ref].map((r: string) => r.replace(/\//g, "-")).sort());
     // dokumen berada dalam folder permohonan
@@ -29,7 +28,7 @@ describe("susunan folder Drive ikut pemohon", () => {
     const docs = [...h.google.files.values()].filter((f) => refFolderIds.has(f.parent));
     expect(docs.length).toBeGreaterThan(0);
     // pemohon lain folder sendiri
-    expect(folders.some(([, f]) => f.parent === pemohon[0]![0] && f.name === "SITI - 1111")).toBe(true);
+    expect(folders.some(([, f]) => f.parent === pemohon[0]![0] && f.name === "SITI - 900101-01-1111")).toBe(true);
     // tiada folder draf yang tertinggal di bawah Draf
     const draf = byName("Draf (belum dihantar)")[0]![0];
     expect(folders.filter(([, f]) => f.parent === draf)).toHaveLength(0);

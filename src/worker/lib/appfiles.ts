@@ -4,13 +4,14 @@ import { decrypt, hmac, sha256Hex } from "./crypto";
 import { first, getSetting, run, setSetting } from "./db";
 import { GoogleAuthError, type GoogleApi } from "./google";
 import { normIc, normReg, safeFileName, uuid } from "./util";
+import { formatIc } from "../../shared/forms";
 
 export const mytYear = (d = new Date()) => new Date(d.getTime() + 8 * 3600_000).getUTCFullYear();
 export const folderName = (ref: string) => ref.replace(/[\\/]/g, "-");
 
 /*
  * Susunan Drive (MCM-Sistem = folder akar akaun sistem):
- *   Pemohon/{NAMA} - {4 digit akhir IC | no. daftar}/{rujukan}/...   satu folder bagi setiap pemohon, satu subfolder bagi setiap permohonan
+ *   Pemohon/{NAMA} - {No. K/P penuh | no. daftar}/{rujukan}/... satu folder bagi setiap pemohon, satu subfolder bagi setiap permohonan
  *   Pemohon/TANPA IC/{rujukan}/...                                    daftar manual tanpa IC / no. daftar
  *   Draf/draf-{id}/...                                                fail semasa borang belum dihantar
  * Pemohon dikenal pasti melalui hash IC (bukan nama), jadi ejaan nama berbeza tetap masuk folder yang sama.
@@ -44,7 +45,7 @@ export async function applicantFolder(env: Env, g: GoogleApi, appId: string): Pr
   let key: string | null = null;
   let label = "";
   const ic = a.ic_enc ? normIc(await decrypt(env, a.ic_enc)) : "";
-  if (ic) { key = await hmac(env, ic, "IC"); label = `${a.applicant_name} - ${ic.slice(-4)}`; }
+  if (ic) { key = await hmac(env, ic, "IC"); label = `${a.applicant_name} - ${ic.length === 12 ? formatIc(ic) : ic}`; }
   else if (a.org_reg_no && normReg(a.org_reg_no)) { key = await hmac(env, normReg(a.org_reg_no), "DAFTAR"); label = `${a.applicant_name} - ${a.org_reg_no}`; }
   if (!key) return ensureNamedFolder(env, g, "drive_folder_tanpa_ic", "TANPA IC", root);
   const have = await first<{ drive_folder_id: string }>(env.DB, "SELECT drive_folder_id FROM applicant_folders WHERE key_hash = ?", key);
