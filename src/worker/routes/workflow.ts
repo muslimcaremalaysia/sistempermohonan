@@ -8,6 +8,7 @@ import { audit, first, getSetting, run } from "../lib/db";
 import { financeRecipients, enqueue, T, type AttachRef } from "../lib/mail";
 import { addDays, bad, conflict, forbidden, isoNow, randomToken, sen, uuid } from "../lib/util";
 import { fileOfApp } from "../lib/appfiles";
+import { appBase, fmtDue, issueReportLink } from "../lib/reportlink";
 import { loadScoped, type AppRow } from "./applications";
 
 export const workflowRoutes = new Hono<AppEnv>();
@@ -60,7 +61,6 @@ export function parseDonation(raw: any): DonationInput {
 
 export const approvedSen = (d: { cash_sen: number | null; items_value_sen: number | null }) => (d.cash_sen ?? 0) + (d.items_value_sen ?? 0);
 
-async function appBase(env: Env) { return (await getSetting(env.DB, "app_url")) || env.APP_URL; }
 
 async function officerFor(env: Env, id: unknown, cap: "can_sign_letter" | "can_verify_kew" | "can_approve_kew") {
   const o = await first<{ id: string; name: string; position: string }>(env.DB, `SELECT id, name, position FROM officers WHERE id = ? AND active = 1 AND ${cap} = 1`, String(id ?? ""));
@@ -204,12 +204,15 @@ workflowRoutes.post("/applications/:id/actions/:action", staff(), async (c) => {
       after.push(async () => {
         await run(env.DB, "UPDATE payments SET paid_date = ?, transaction_ref = ?, delivered_date = ?, updated_at = ? WHERE application_id = ?", validDate(paid) ? paid : null, ref || null, validDate(delivered) ? delivered : null, isoNow(), app.id);
         await audit(env, u.email, "PAYMENT", app.id, { step: "DISALUR" });
+        let report: { link: string; due: string } | undefined;
         if (action === "BAYARAN_LAPORAN") {
           const base = validDate(paid) ? paid : validDate(delivered) ? delivered : isoNow().slice(0, 10);
           const due = new Date(Date.parse(base) + app.report_days * 86_400_000).toISOString().slice(0, 10);
           await run(env.DB, "INSERT OR IGNORE INTO reports (application_id, due_date) VALUES (?, ?)", app.id, due);
+          const actualDue = (await first<{ due_date: string }>(env.DB, "SELECT due_date FROM reports WHERE application_id = ?", app.id))?.due_date ?? due;
+          if (app.email) report = { link: await issueReportLink(env, app.id), due: fmtDue(actualDue) };
         }
-        if (app.email) await enqueue(env, g, "DISBURSED", [app.email], T.disbursed(app.ref_no, applicantName, needsPaid ? "BAYARAN" : "SERAHAN"));
+        if (app.email) await enqueue(env, g, "DISBURSED", [app.email], T.disbursed(app.ref_no, applicantName, needsPaid ? "BAYARAN" : "SERAHAN", report));
       });
       break;
     }
@@ -217,6 +220,7 @@ workflowRoutes.post("/applications/:id/actions/:action", staff(), async (c) => {
       if (b.fileId && !(await fileOfApp(env, app.id, str(b.fileId, 60), "LAPORAN"))) throw bad("Fail laporan tidak sah");
       after.push(async () => {
         await run(env.DB, "UPDATE reports SET received_at = ?, received_by = ?, note = ?, file_id = ? WHERE application_id = ?", isoNow(), u.email, note || null, b.fileId ?? null, app.id);
+        await run(env.DB, "UPDATE report_tokens SET revoked_at = ? WHERE application_id = ? AND revoked_at IS NULL", isoNow(), app.id);
         await audit(env, u.email, "REPORT", app.id, { step: "DITERIMA" });
       });
       break;
@@ -227,6 +231,20 @@ workflowRoutes.post("/applications/:id/actions/:action", staff(), async (c) => {
   await transition(env, app, t.to, u.email, { action, note: note || null, rowVersion: app.row_version });
   for (const fn of after) await fn();
   return c.json({ ok: true, status: t.to });
+});
+
+// Hantar semula pautan laporan kepada pemohon (pautan lama dibatalkan).
+workflowRoutes.post("/applications/:id/report-link", staff("ADMIN"), async (c) => {
+  const u = c.get("user");
+  const { app } = await loadScoped(c.env, c.req.param("id"), u.roles);
+  if (app.status !== "TUNGGU_LAPORAN") throw conflict("Kes ini tidak menunggu laporan");
+  if (!app.email) throw bad("Pemohon tiada e-mel. Sila hubungi pemohon secara terus.");
+  const rep = await first<{ due_date: string }>(c.env.DB, "SELECT due_date FROM reports WHERE application_id = ?", app.id);
+  if (!rep) throw bad("Rekod laporan tiada");
+  const link = await issueReportLink(c.env, app.id);
+  await enqueue(c.env, c.get("deps").google, "REPORT_LINK", [app.email], T.reportLink(app.ref_no, app.applicant_name, fmtDue(rep.due_date), link));
+  await audit(c.env, u.email, "REPORT", app.id, { step: "PAUTAN_DIHANTAR" });
+  return c.json({ ok: true });
 });
 
 // Tetapkan PIC (saringan)

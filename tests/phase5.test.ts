@@ -55,15 +55,18 @@ describe("cron harian (F-14, TRD seksyen 5)", () => {
     const d = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
     await b.h.env.DB.prepare("INSERT INTO reports (application_id, due_date) VALUES (?, ?)").bind(ids[0], d(2)).run();
     await b.h.env.DB.prepare("INSERT INTO reports (application_id, due_date, received_at) VALUES (?, ?, ?)").bind(ids[1], d(2), new Date().toISOString()).run();
+    await b.h.env.DB.prepare("UPDATE applications SET status = 'TUNGGU_LAPORAN'").run();
     await runCron(b.h.env, b.deps);
     await runCron(b.h.env, b.deps);
     const m = b.h.google.sent.filter((x) => /Peringatan laporan/.test(x.subject));
     expect(m).toHaveLength(1);
     expect(m[0]!.to).toEqual(["a@x.my"]);
+    expect(m[0]!.text).toMatch(/\/laporan\/#[A-Za-z0-9_-]{20,}/);
     const far = await base();
     await submitFull(far.h, "2.01", "c@x.my");
     const id = ((await far.h.env.DB.prepare("SELECT id FROM applications").first()) as any).id;
     await far.h.env.DB.prepare("INSERT INTO reports (application_id, due_date) VALUES (?, ?)").bind(id, d(30)).run();
+    await far.h.env.DB.prepare("UPDATE applications SET status = 'TUNGGU_LAPORAN'").run();
     await runCron(far.h.env, far.deps);
     expect(far.h.google.sent.filter((x) => /Peringatan laporan/.test(x.subject))).toHaveLength(0);
   });

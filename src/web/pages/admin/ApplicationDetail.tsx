@@ -9,7 +9,7 @@ import { has, useMe } from "../../lib/session";
 import { ActionDialog, actionLabel, type Detail } from "./ActionDialogs";
 
 const AID: Record<string, string> = { WANG: "Wang", BARANGAN: "Barangan", WANG_BARANGAN: "Wang dan barangan", BAYARAN_PEMBEKAL: "Bayaran terus kepada pembekal" };
-const HIST: Record<string, string> = { SUBMIT: "Permohonan dihantar", STATUS: "Status", PIC: "PIC ditetapkan", DECISION: "Keputusan", CONFIRM: "Pengesahan pemohon", PAYMENT: "Kewangan", FILE_UPLOAD: "Fail dimuat naik", MANUAL_REGISTER: "Didaftar manual", REPORT: "Laporan" };
+const HIST: Record<string, string> = { SUBMIT: "Permohonan dihantar", STATUS: "Status", PIC: "PIC ditetapkan", DECISION: "Keputusan", CONFIRM: "Pengesahan pemohon", PAYMENT: "Kewangan", FILE_UPLOAD: "Fail dimuat naik", MANUAL_REGISTER: "Didaftar manual", REPORT: "Laporan", FILE_DELETE: "Fail dibuang" };
 
 function Card({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
   return <section className="card p-4 min-w-0"><div className="flex items-center justify-between gap-2 mb-3"><h2 className="font-semibold">{title}</h2>{right}</div>{children}</section>;
@@ -39,6 +39,10 @@ export default function ApplicationDetail() {
       if (r.payment) rows.push(["Bank (bayaran)", r.payment.bankName ?? ""], ["No. akaun bayaran", r.payment.accountNo ?? ""]);
       setReveal({ title: "Maklumat bank (direkodkan)", rows: rows.filter((x) => x[1]) });
     } catch (e) { toast.err((e as Error).message); }
+  };
+  const resendReport = async () => {
+    if (!confirm("Hantar pautan laporan baharu ke e-mel pemohon? Pautan lama akan dibatalkan.")) return;
+    try { await post(`/api/applications/${id}/report-link`); toast.ok("Pautan laporan dihantar"); reload(); } catch (e) { toast.err((e as Error).message); }
   };
   const answerRows = answers && schema ? [
     ...(schema.skim && answers[schema.skim.k] ? [[schema.skim.l, answers[schema.skim.k]] as [string, any]] : []),
@@ -96,7 +100,17 @@ export default function ApplicationDetail() {
       )}
       {data.confirmation && <Card title="Pengesahan pemohon"><dl><Row l="Keputusan" v={data.confirmation.agreed ? "Setuju" : "Tidak setuju"} /><Row l="Sebab" v={data.confirmation.reason} /><Row l="Nama" v={data.confirmation.name} /><Row l="Jawatan" v={data.confirmation.position} /><Row l="Tarikh" v={fmtDateTime(data.confirmation.createdAt)} /></dl></Card>}
       {data.payment && <Card title="Kewangan"><dl><Row l="Tiada implikasi kewangan" v={data.payment.noFinancialImpact ? "Ya" : ""} /><Row l="Diluluskan KEW-04" v={data.payment.approvedSen != null ? rm(data.payment.approvedSen) : ""} /><Row l="Penerima" v={data.payment.payee} /><Row l="Disahkan" v={data.payment.verifiedBy ? `${data.payment.verifiedBy} (${fmtDate(data.payment.verifiedDate)})` : ""} /><Row l="Diluluskan" v={data.payment.approvedBy ? `${data.payment.approvedBy} (${fmtDate(data.payment.approvedDate)})` : ""} /><Row l="Tarikh bayar" v={data.payment.paidDate && fmtDate(data.payment.paidDate)} /><Row l="No. transaksi" v={data.payment.transactionRef} /><Row l="Tarikh serah" v={data.payment.deliveredDate && fmtDate(data.payment.deliveredDate)} /></dl></Card>}
-      {data.report && <Card title="Laporan penajaan"><dl><Row l="Tarikh akhir" v={fmtDate(data.report.due_date)} /><Row l="Diterima" v={data.report.received_at ? fmtDateTime(data.report.received_at) : "Belum"} /></dl></Card>}
+      {data.report && (
+        <Card title="Laporan penajaan" right={app.status === "TUNGGU_LAPORAN" && has(me, "ADMIN") && app.email ? <Button size="sm" variant="secondary" onClick={resendReport}>Hantar semula pautan</Button> : undefined}>
+          <dl>
+            <Row l="Tarikh akhir" v={fmtDate(data.report.due_date)} />
+            <Row l="Dihantar pemohon" v={data.report.submitted_at ? `${fmtDateTime(data.report.submitted_at)} (fail di bahagian Dokumen, jenis Laporan)` : "Belum"} />
+            <Row l="Catatan pemohon" v={data.report.submit_note} />
+            <Row l="Diterima staff" v={data.report.received_at ? `${fmtDateTime(data.report.received_at)}${data.report.received_by ? ` oleh ${data.report.received_by}` : ""}` : "Belum"} />
+          </dl>
+          {app.status === "TUNGGU_LAPORAN" && data.report.submitted_at && <p className="hint mt-2">Semak fail laporan, kemudian tekan "Laporan diterima" jika lengkap.</p>}
+        </Card>
+      )}
 
       {answers && schema && (
         <Card title="Jawapan borang">

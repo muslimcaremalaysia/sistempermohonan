@@ -52,8 +52,15 @@ export const T = {
     const w = wrap("MCM-KEW-04 diluluskan", [`No. rujukan: ${ref}`, "Sila teruskan proses bayaran atau serahan."]);
     return { subject: `[MCM] KEW-04 diluluskan ${ref}`, ...w };
   },
-  disbursed(ref: string, name: string, mode: "BAYARAN" | "SERAHAN"): Mail {
-    const w = wrap("Bantuan disalurkan", [`Salam ${name},`, mode === "BAYARAN" ? `Bantuan untuk permohonan ${ref} telah dibayar.` : `Bantuan untuk permohonan ${ref} telah diserahkan.`, "Terima kasih. Jika terdapat laporan penajaan yang perlu dikemukakan, pihak MCM akan menghubungi anda."]);
+  disbursed(ref: string, name: string, mode: "BAYARAN" | "SERAHAN", report?: { link: string; due: string }): Mail {
+    const paras = [`Salam ${name},`, mode === "BAYARAN" ? `Bantuan untuk permohonan ${ref} telah dibayar.` : `Bantuan untuk permohonan ${ref} telah diserahkan.`];
+    if (report) paras.push(
+      `Permohonan ini memerlukan laporan penajaan (Borang 13). Sila hantar laporan sebelum ${report.due} melalui pautan di bawah. Anda boleh muat turun Borang 13 di halaman yang sama, kemudian muat naik borang yang telah diisi berserta gambar atau resit berkaitan.`,
+      report.link,
+      "Pautan ini khusus untuk permohonan anda. Jangan kongsikan dengan orang lain.",
+    );
+    else paras.push("Terima kasih.");
+    const w = wrap("Bantuan disalurkan", paras);
     return { subject: `Bantuan disalurkan: ${ref}`, ...w };
   },
   confirmReminder(ref: string, name: string, link: string): Mail {
@@ -64,9 +71,21 @@ export const T = {
     const w = wrap("Pengesahan belum diterima", [`No. rujukan: ${ref}`, `Pemohon: ${name}`, "Tiada pengesahan selepas 3 hari. Peringatan telah dihantar kepada pemohon."]);
     return { subject: `[MCM] Belum disahkan ${ref}`, ...w };
   },
-  reportReminder(ref: string, name: string, due: string): Mail {
-    const w = wrap("Peringatan laporan penajaan", [`Salam ${name},`, `Laporan penajaan (Borang 13) bagi ${ref} perlu dikemukakan sebelum ${due}.`]);
+  reportReminder(ref: string, name: string, due: string, link: string): Mail {
+    const w = wrap("Peringatan laporan penajaan", [`Salam ${name},`, `Laporan penajaan (Borang 13) bagi ${ref} perlu dikemukakan sebelum ${due}. Sila hantar melalui pautan ini:`, link, "Pautan dalam e-mel sebelum ini tidak lagi sah. Abaikan e-mel ini jika anda telah menghantar laporan."]);
     return { subject: `Peringatan laporan ${ref}`, ...w };
+  },
+  reportLink(ref: string, name: string, due: string, link: string): Mail {
+    const w = wrap("Pautan laporan penajaan", [`Salam ${name},`, `Berikut pautan baharu untuk menghantar laporan penajaan (Borang 13) bagi ${ref}. Tarikh akhir: ${due}.`, link, "Pautan dalam e-mel sebelum ini tidak lagi sah."]);
+    return { subject: `Pautan laporan ${ref}`, ...w };
+  },
+  reportAck(ref: string, name: string, files: number): Mail {
+    const w = wrap("Laporan penajaan diterima", [`Salam ${name},`, `Laporan bagi permohonan ${ref} (${files} fail) telah kami terima. Pihak MCM akan menyemak laporan ini dan menghubungi anda jika maklumat tambahan diperlukan.`, "Terima kasih."]);
+    return { subject: `Laporan diterima: ${ref}`, ...w };
+  },
+  reportSubmittedAdmin(ref: string, name: string, files: number): Mail {
+    const w = wrap("Laporan penajaan dihantar pemohon", [`No. rujukan: ${ref}`, `Pemohon: ${name}`, `Fail dimuat naik: ${files}`, "Sila semak laporan dalam sistem dan tekan \"Laporan diterima\" jika lengkap."]);
+    return { subject: `[MCM] Laporan dihantar ${ref}`, ...w };
   },
   backupReminder(): Mail {
     const w = wrap("Peringatan backup bulanan", ["Sila muat turun backup sistem di Export & Backup dan simpan di tempat berasingan daripada akaun sistem.", "Pastikan salinan DATA_KEY juga disimpan di tempat selamat."]);

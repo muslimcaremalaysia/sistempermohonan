@@ -4,6 +4,7 @@ import { sha256Hex } from "./crypto";
 import { all, audit, first, getSetting, run, setSetting } from "./db";
 import { adminRecipients, enqueue, retryOutbox, splitEmails, T } from "./mail";
 import { addDays, isoNow, randomToken } from "./util";
+import { fmtDue, issueReportLink } from "./reportlink";
 
 export interface CronResult { steps: Record<string, unknown>; failed: string[] }
 
@@ -48,11 +49,11 @@ export async function runCron(env: Env, deps: Deps, now: Date = new Date()): Pro
     const lead = Number((await getSetting(env.DB, "report_reminder_days")) || "3");
     const limit = mytDate(addDays(now, lead));
     const rows = await all<{ application_id: string; due_date: string; ref_no: string; applicant_name: string; email: string | null }>(
-      env.DB, "SELECT r.application_id, r.due_date, a.ref_no, a.applicant_name, a.email FROM reports r JOIN applications a ON a.id = r.application_id WHERE r.received_at IS NULL AND r.reminded_at IS NULL AND r.due_date <= ?", limit);
+      env.DB, "SELECT r.application_id, r.due_date, a.ref_no, a.applicant_name, a.email FROM reports r JOIN applications a ON a.id = r.application_id WHERE r.received_at IS NULL AND r.submitted_at IS NULL AND r.reminded_at IS NULL AND a.status = 'TUNGGU_LAPORAN' AND r.due_date <= ?", limit);
     let n = 0;
     for (const r of rows) {
       await run(env.DB, "UPDATE reports SET reminded_at = ? WHERE application_id = ?", nowIso, r.application_id);
-      if (r.email) await enqueue(env, g, "REPORT_REMINDER", [r.email], T.reportReminder(r.ref_no, r.applicant_name, r.due_date));
+      if (r.email) await enqueue(env, g, "REPORT_REMINDER", [r.email], T.reportReminder(r.ref_no, r.applicant_name, fmtDue(r.due_date), await issueReportLink(env, r.application_id)));
       n++;
     }
     return n;

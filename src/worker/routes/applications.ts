@@ -160,7 +160,7 @@ applicationRoutes.get("/applications/:id", staff(), async (c) => {
     noFinancialImpact: !!pay.no_financial_impact, approvedSen: pay.approved_sen, payee: pay.payee, bankName: scope.bank ? pay.bank_name : null, accountName: scope.bank ? pay.account_name : null,
     verifiedBy: pay.verified_by, verifiedDate: pay.verified_date, approvedBy: pay.approved_by, approvedDate: pay.approved_date, paidDate: pay.paid_date, transactionRef: pay.transaction_ref, deliveredDate: pay.delivered_date,
   };
-  const report = await first<any>(env.DB, "SELECT due_date, received_at, received_by, note FROM reports WHERE application_id = ?", app.id);
+  const report = await first<any>(env.DB, "SELECT due_date, received_at, received_by, note, submitted_at, submit_note FROM reports WHERE application_id = ?", app.id);
 
   const kinds = scope.fileKinds.filter((k) => (FILE_KINDS as readonly string[]).includes(k));
   const files = kinds.length

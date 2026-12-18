@@ -18,7 +18,11 @@ Log masuk di `https://<alamat>/admin` dengan akaun Google yang didaftarkan. Skri
 3. **Pengarah**: tandatangan surat. Sistem jana PDF, hantar kepada pemohon bersama pautan pengesahan (sah 14 hari, sekali guna).
 4. **Pemohon sahkan** melalui pautan: setuju (beri maklumat bank/alamat dan tandatangan) atau tidak setuju (beri sebab).
 5. **Kewangan**: isi KEW-04 (disahkan dan diluluskan oleh pegawai bertanda), rekod bayaran atau serahan, muat naik resit.
-6. Jika borang perlukan laporan penajaan, kes menunggu laporan dan sistem hantar peringatan; tekan **Laporan diterima** bila lengkap. Kes lain terus **Selesai**.
+6. Jika borang perlukan laporan penajaan, kes jadi **Tunggu Laporan**. E-mel "Bantuan disalurkan" kepada pemohon mengandungi pautan khas untuk muat turun Borang 13 dan muat naik laporan (Borang 13 yang diisi, gambar, resit). Sistem hantar satu peringatan dengan pautan baharu beberapa hari sebelum tarikh akhir.
+   - Bila pemohon tekan Hantar, admin dapat e-mel. Fail laporan ada di bahagian Dokumen (jenis Laporan). Kes **tidak** selesai sendiri: semak dulu, kemudian tekan **Laporan diterima**.
+   - Jika pemohon hilang pautan, tekan **Hantar semula pautan** pada kad Laporan penajaan. Pautan lama terus tidak sah.
+   - Jika pemohon hantar laporan secara lain (e-mel, serahan tangan), staff boleh muat naik fail sendiri semasa tekan **Laporan diterima**.
+   Kes lain terus **Selesai**.
 
 ## Perkara yang perlu diingat
 - Semua perubahan status direkodkan (siapa, bila, nota).

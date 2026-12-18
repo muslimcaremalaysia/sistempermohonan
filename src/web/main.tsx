@@ -13,6 +13,7 @@ import Semak from "./pages/public/Semak";
 
 const Admin = lazy(() => import("./pages/admin/AdminApp"));
 const Confirm = lazy(() => import("./pages/public/Confirm"));
+const Report = lazy(() => import("./pages/public/Report"));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -26,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="semak" element={<Semak />} />
               <Route path="privasi" element={<Privacy />} />
               <Route path="sah" element={<Confirm />} />
+              <Route path="laporan" element={<Report />} />
               <Route path="*" element={<div className="text-center py-16 text-muted">Halaman tidak dijumpai.</div>} />
             </Route>
             <Route path="admin/*" element={<Admin />} />

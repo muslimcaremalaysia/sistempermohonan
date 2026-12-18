@@ -10,6 +10,7 @@ import { workflowRoutes } from "./routes/workflow";
 import { formRoutes } from "./routes/forms";
 import { reportRoutes } from "./routes/reports";
 import { confirmRoutes } from "./routes/confirm";
+import { reportPublicRoutes } from "./routes/report-public";
 
 export function createApp(deps: Deps, mountExtra?: (app: Hono<AppEnv>) => void) {
   const app = new Hono<AppEnv>();
@@ -44,6 +45,7 @@ export function createApp(deps: Deps, mountExtra?: (app: Hono<AppEnv>) => void) 
   app.route("/api", staffAuthRoutes);
   app.route("/api", publicRoutes);
   app.route("/api", confirmRoutes);
+  app.route("/api", reportPublicRoutes);
   app.route("/api", applicationRoutes);
   app.route("/api", workflowRoutes);
   app.route("/api", reportRoutes);
